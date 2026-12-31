@@ -44,6 +44,12 @@
         &nbsp;·&nbsp; <sup>†</sup>Corresponding Author: <a href="mailto:rightcore@kimm.re.kr">rightcore@kimm.re.kr</a>
       </p>
 
+      <p class="hero-summary">
+        Predict future visual features in one pass, refine actions by looping a compact weight-shared Transformer,
+        and warm-start each replanning cycle from unexecuted actions—delivering real-time closed-loop manipulation
+        in <strong>0.2B parameters</strong> and <strong>0.46 GB VRAM</strong>.
+      </p>
+
       <div class="cta-row">
         <a class="btn btn-primary" href="assets/L2WAM_preprint.pdf" target="_blank" rel="noopener">
           <span>&#128196;</span> Paper (PDF)
@@ -114,8 +120,9 @@
       <div class="fig-frame" style="margin-top: 1.5rem;">
         <img src="assets/figures/fig1_glance.png" alt="L2WAM cross-benchmark summary" />
         <p class="fig-cap">
-          <strong>L<sup>2</sup>WAM at a glance.</strong> Across LIBERO 4-Suite (surpassing 3B &pi;<sub>0.5</sub>, 7B OpenVLA-OFT, and concurrent 0.58B LoopedWAM),
-          20 Hz mid-grasp perturbations, and from-scratch bimanual RoboTwin 2.0 manipulation (50 demos/task).
+          <strong>L<sup>2</sup>WAM at a glance.</strong> <em>Top:</em> Three-stage pipeline combining (1) single-pass latent future prediction without video generation,
+          (2) weight-shared looped action refinement over cached multimodal KV projections, and (3) state-aligned warm-start replanning.
+          <em>Bottom:</em> Benchmark highlights across LIBERO 4-Suite, 20 Hz mid-grasp perturbations, and from-scratch bimanual RoboTwin 2.0 (50 demos/task).
         </p>
       </div>
     </div>
@@ -126,62 +133,128 @@
     <div class="container">
       <h2 class="sec-title">Closed-Loop Rollout Videos</h2>
       <p class="sec-lead">
-        Real simulated closed-loop rollouts from our unified 0.2B L<sup>2</sup>WAM checkpoints on LIBERO mid-grasp perturbations and RoboTwin 2.0 bimanual manipulation.
+        All clips below are recorded directly from our latest unified <strong>0.2B L<sup>2</sup>WAM</strong> checkpoints—highlighting
+        real-time disturbance recovery, live latent future prediction, and from-scratch bimanual coordination.
       </p>
 
-      <!-- Featured Side-by-Side Perturbation Video -->
-      <div class="featured-video-card">
-        <div class="video-header">
-          <span class="video-title">LIBERO 20 Hz Mid-Grasp Object Perturbation (4.0 cm Push at t = 26)</span>
-          <span class="tag amber">Paired Side-by-Side · +11.0 pp Recovery (p = 0.019)</span>
+      <!-- Compact Slidable Featured Carousel (LIBERO) -->
+      <div class="carousel-shell" id="featured-carousel">
+        <div class="carousel-tabs" role="tablist" aria-label="Featured LIBERO Rollouts">
+          <button class="carousel-tab active" data-slide="0">1. 20 Hz Push Recovery (Side-by-Side)</button>
+          <button class="carousel-tab" data-slide="1">2. LIBERO-Long Live HUD (15.7 ms)</button>
+          <button class="carousel-tab" data-slide="2">3. LIBERO-Goal Closed-Loop (k=4)</button>
         </div>
-        <video autoplay loop muted playsinline controls preload="metadata">
-          <source src="assets/videos/libero_perturbation_compare.mp4" type="video/mp4" />
-        </video>
-        <p class="video-caption">
-          <strong>Left (L<sup>2</sup>WAM Warm-Start, L=3, k=4, t<sub>w</sub>=0.75):</strong> Replans within the 50 ms cycle under the updated observation, tracks the 4 cm displaced bowl, and completes placement cleanly (202 steps).
-          <strong>Right (From-Scratch Baseline, t<sub>w</sub>=0.0):</strong> Exceeds the 50 ms cycle budget, triggering early single-step projection and missing the displaced bowl.
-        </p>
+
+        <div class="carousel-stage">
+          <button class="carousel-nav" id="carousel-prev" aria-label="Previous video">&#8249;</button>
+          <div class="carousel-viewport">
+            <div class="carousel-track" id="carousel-track">
+              <!-- Slide 1: Perturbation Side-by-Side -->
+              <div class="carousel-slide">
+                <div class="featured-video-card">
+                  <div class="video-header">
+                    <span class="video-title">LIBERO 20 Hz Mid-Grasp Perturbation (4.0 cm Push at t = 26)</span>
+                    <span class="tag amber">+11.0 pp Recovery (p = 0.019)</span>
+                  </div>
+                  <video autoplay loop muted playsinline controls preload="metadata">
+                    <source src="assets/videos/libero_perturbation_compare.mp4" type="video/mp4" />
+                  </video>
+                  <p class="video-caption">
+                    <strong>Why warm-start matters:</strong> When the bowl is pushed 4 cm mid-grasp, <strong>L<sup>2</sup>WAM Warm-Start (left, 26.9 ms)</strong>
+                    replans within the 50 ms cycle and completes placement (202 steps), whereas <strong>From-Scratch replanning (right, &gt;50 ms)</strong>
+                    misses the deadline and stalls off-target.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Slide 2: LIBERO-Long Live HUD -->
+              <div class="carousel-slide">
+                <div class="featured-video-card">
+                  <div class="video-header">
+                    <span class="video-title">LIBERO-Long · Turn on Stove &amp; Place Moka Pot (L<sup>2</sup>WAM-Pair)</span>
+                    <span class="tag">98.0% Long · 15.7 ms Live</span>
+                  </div>
+                  <video loop muted playsinline controls preload="metadata">
+                    <source src="assets/videos/libero_long_live.mp4" type="video/mp4" />
+                  </video>
+                  <p class="video-caption">
+                    <strong>What to watch:</strong> Three synchronized views from one 0.2B checkpoint (L=1, k=8, t<sub>w</sub>=0.50):
+                    third-person camera with the predicted 16-step action chunk (cyan executed, gold warm-start), wrist contact view,
+                    and the live <strong>latent future motion heatmap</strong> highlighting where L<sup>2</sup>WAM predicts scene motion next (15.7 ms).
+                  </p>
+                </div>
+              </div>
+
+              <!-- Slide 3: LIBERO-Goal Tight Closed-Loop -->
+              <div class="carousel-slide">
+                <div class="featured-video-card">
+                  <div class="video-header">
+                    <span class="video-title">LIBERO-Goal · Open Middle Drawer (Tight Closed-Loop, k=4)</span>
+                    <span class="tag">98.2% Goal · 20.9 ms Live</span>
+                  </div>
+                  <video loop muted playsinline controls preload="metadata">
+                    <source src="assets/videos/libero_goal_live.mp4" type="video/mp4" />
+                  </video>
+                  <p class="video-caption">
+                    <strong>Fast 0.2 s closed-loop replanning:</strong> L<sup>2</sup>WAM-Pair (L=2, k=4, t<sub>w</sub>=0.75) updates the plan every 4 steps
+                    while reusing the unexecuted prefix, delivering smooth articulated drawer manipulation well inside the 50 ms real-time budget.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="carousel-nav" id="carousel-next" aria-label="Next video">&#8250;</button>
+        </div>
+
+        <div class="carousel-dots" id="carousel-dots">
+          <button class="carousel-dot active" data-slide="0" aria-label="Slide 1"></button>
+          <button class="carousel-dot" data-slide="1" aria-label="Slide 2"></button>
+          <button class="carousel-dot" data-slide="2" aria-label="Slide 3"></button>
+        </div>
       </div>
 
-      <!-- 3-Column Rollout Grid -->
+      <!-- 3-Column Latest Bimanual RoboTwin 2.0 Grid -->
+      <h3 class="subsec-heading">
+        Bimanual RoboTwin 2.0 Rollouts (0.2B L<sup>2</sup>WAM · M=2, &Delta;q Relative Joints)
+        <span class="sub-pill">Trained From Scratch · 50 demos/task · 37 Hz</span>
+      </h3>
       <div class="video-grid">
         <div class="video-card">
           <div class="video-header">
-            <h3>RoboTwin 2.0 · stack_blocks_two</h3>
-            <span class="tag">From Scratch · 0.2B</span>
+            <h3>stack_blocks_two</h3>
+            <span class="tag">80% SR · L=2</span>
           </div>
           <video autoplay loop muted playsinline controls preload="metadata">
             <source src="assets/videos/robotwin_stack_blocks.mp4" type="video/mp4" />
           </video>
           <p class="video-caption">
-            Coordinated bimanual stacking (left arm centers red block; right arm stacks green block) at 37 Hz (27.0 ms p50).
+            Coordinated bimanual stacking: left arm centers the red block while the right arm aligns and stacks the green block (27.0 ms p50).
           </p>
         </div>
 
         <div class="video-card">
           <div class="video-header">
-            <h3>RoboTwin 2.0 · beat_block_hammer</h3>
+            <h3>beat_block_hammer</h3>
             <span class="tag">90% SR · L=2</span>
           </div>
           <video autoplay loop muted playsinline controls preload="metadata">
             <source src="assets/videos/robotwin_hammer.mp4" type="video/mp4" />
           </video>
           <p class="video-caption">
-            Tool grasping and precision striking trained completely from scratch on 50 demos/task; looping L=1&rarr;2 lifts success from 60% to 90%.
+            Tool grasping and precision striking trained from scratch; iterating the shared blocks L=1&rarr;2 boosts success from 60% to 90%.
           </p>
         </div>
 
         <div class="video-card">
           <div class="video-header">
-            <h3>LIBERO Live Closed-Loop Rollout</h3>
-            <span class="tag">97.7% Avg · 14.3 ms</span>
+            <h3>place_container_plate</h3>
+            <span class="tag">100% SR · L=2</span>
           </div>
           <video autoplay loop muted playsinline controls preload="metadata">
-            <source src="assets/videos/libero_live_demo.mp4" type="video/mp4" />
+            <source src="assets/videos/robotwin_place_plate.mp4" type="video/mp4" />
           </video>
           <p class="video-caption">
-            Real-time visualization of L<sup>2</sup>WAM-Pair executing LIBERO manipulation with live latent future prediction and warm-start flow replanning.
+            Accurate 3-camera bimanual pick-and-place onto a plate (10/10 seeds solved) using state-aligned &Delta;q warm-start replanning.
           </p>
         </div>
       </div>
@@ -198,39 +271,39 @@
   <!-- Method Overview -->
   <section id="method">
     <div class="container">
-      <h2 class="sec-title">Method: Three Synergistic Mechanisms</h2>
+      <h2 class="sec-title">How L<sup>2</sup>WAM Works: Three Simple Ideas</h2>
       <p class="sec-lead">
-        L<sup>2</sup>WAM replaces multi-billion VLM or video-diffusion backbones with a compact 0.2B architecture that preserves explicit test-time visual foresight while scaling depth via weight sharing and reusing unexecuted plans.
+        Instead of heavy multi-billion VLAs or slow video-diffusion backbones, L<sup>2</sup>WAM achieves high closed-loop accuracy at <strong>0.2B parameters</strong> by pairing explicit latent visual prediction with parameter-free looping and warm-start trajectory reuse.
       </p>
 
       <div class="pillar-grid">
         <div class="pillar-card">
           <span class="pillar-num">01</span>
-          <h3>Explicit Single-Pass Latent Foresight</h3>
+          <h3>Predict Future Features in One Pass</h3>
           <p>
-            Over frozen DINOv3 spatial tokens and cached CLIP text embeddings, a lightweight world model W<sub>&omega;</sub> predicts horizon visual features &ucirc;<sub>t+T</sub> in 2.6 ms, insulated by stop-gradient and fused into per-patch motion tokens (&ucirc;<sub>t+T</sub> &minus; u<sub>t</sub>).
+            Rather than generating slow pixel videos, a lightweight world model W<sub>&omega;</sub> predicts how frozen DINOv3 visual patches will look after horizon T in just <strong>2.6 ms</strong>. Fusing current and predicted motion tokens (&ucirc;<sub>t+T</sub> &minus; u<sub>t</sub>) gives the policy physical foresight while stop-gradient protects visual features from noisy action updates.
           </p>
         </div>
         <div class="pillar-card">
           <span class="pillar-num">02</span>
-          <h3>Zero-Distillation Weight-Shared Looping</h3>
+          <h3>Loop a Small Shared Transformer</h3>
           <p>
-            A compact stack of M=2 shared Alternate-DiT blocks iterates L times over cached multimodal KV projections with skip-connected damped/gate-free recurrence—enabling flexible inference depth from one Stage-2 checkpoint without post-hoc distillation.
+            Instead of stacking many unshared layers, L<sup>2</sup>WAM iterates the same compact M=2 Transformer blocks L times over <strong>cached multimodal KV projections</strong> (computed once per cycle). Skip-connected recurrence keeps deeper passes stable, giving flexible inference depth (L=1–3) from a single checkpoint with <strong>no post-hoc distillation</strong>.
           </p>
         </div>
         <div class="pillar-card">
           <span class="pillar-num">03</span>
-          <h3>State-Aligned Warm-Start Replanning</h3>
+          <h3>Warm-Start Every Replanning Cycle</h3>
           <p>
-            Unexecuted prefix actions from the previous chunk are carried over, aligned to the updated robot state (for relative &Delta;q joints), and warm-started at t<sub>w</sub> &gt; 0 alongside fresh noise suffix slots—cutting ODE steps 2&times; while improving closed-loop accuracy.
+            When replanning after k steps, T&minus;k planned actions remain valid. L<sup>2</sup>WAM carries over this prefix, aligns it to the robot's latest joint state, and starts flow integration halfway (t<sub>w</sub> &gt; 0) while only denoising the k new steps from noise—cutting ODE steps <strong>2&times;</strong> and reducing latency by <strong>50–60%</strong>.
           </p>
         </div>
       </div>
 
       <div class="fig-frame">
-        <img src="assets/figures/fig2_schedule_latency.png" alt="Warm-start schedule and closed-loop latency breakdown" />
+        <img src="assets/figures/fig2_schedule_latency.png" alt="L2WAM architecture, warm-start schedule, and latency breakdown" />
         <p class="fig-cap">
-          <strong>Asynchronous warm-start ODE schedule &amp; frame-to-action latency breakdown.</strong> Warm-starting cuts inference latency by 36–50%, bringing LIBERO down to 14.3 ms (69.9 Hz) and RoboTwin 2.0 to 27.0 ms (37.0 Hz).
+          <strong>L<sup>2</sup>WAM architecture, asynchronous warm-start schedule, and latency breakdown.</strong> Separating once-per-cycle visual foresight (a-1) from looped action refinement (a-2) and prefix carryover (a-3) cuts closed-loop latency by 50–60%, keeping LIBERO at 14.3 ms (69.9 Hz) and RoboTwin 2.0 at 27.0 ms (37.0 Hz).
         </p>
       </div>
     </div>
@@ -413,7 +486,7 @@
       <div class="bibtex-wrap">
         <button class="copy-btn" id="copy-bib">Copy BibTeX</button>
 <pre id="bib-code">@article{kim2026l2wam,
-  title   = {L\textsuperscript{2}WAM: Looped Latent World Action Models with Warm-Start Replanning for Manipulation},
+  title   = {L$^2$WAM: Looped Latent World Action Models with Warm-Start Replanning for Manipulation},
   author  = {Kim, Jeong-Jung and Koh, Dooyeol and Sung, Changki and Kim, Chang-Hyun},
   journal = {arXiv preprint},
   year    = {2026},
@@ -434,6 +507,47 @@
   </footer>
 
   <script>
+    // Featured video carousel (buttons, tabs, dots, touch swipe)
+    (() => {
+      const track = document.getElementById("carousel-track");
+      const slides = Array.from(track.querySelectorAll(".carousel-slide"));
+      const tabs = Array.from(document.querySelectorAll(".carousel-tab"));
+      const dots = Array.from(document.querySelectorAll(".carousel-dot"));
+      let idx = 0;
+
+      function goTo(nextIdx) {
+        idx = (nextIdx + slides.length) % slides.length;
+        track.style.transform = `translateX(-${idx * 100}%)`;
+        tabs.forEach((t, i) => t.classList.toggle("active", i === idx));
+        dots.forEach((d, i) => d.classList.toggle("active", i === idx));
+        slides.forEach((slide, i) => {
+          const vid = slide.querySelector("video");
+          if (!vid) return;
+          if (i === idx) {
+            vid.currentTime = 0;
+            vid.play().catch(() => {});
+          } else {
+            vid.pause();
+          }
+        });
+      }
+
+      document.getElementById("carousel-prev").addEventListener("click", () => goTo(idx - 1));
+      document.getElementById("carousel-next").addEventListener("click", () => goTo(idx + 1));
+      tabs.forEach((t) => t.addEventListener("click", () => goTo(Number(t.dataset.slide))));
+      dots.forEach((d) => d.addEventListener("click", () => goTo(Number(d.dataset.slide))));
+
+      // Touch swipe support on mobile/trackpad
+      let startX = null;
+      track.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; }, { passive: true });
+      track.addEventListener("touchend", (e) => {
+        if (startX === null) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        if (Math.abs(dx) > 40) goTo(dx < 0 ? idx + 1 : idx - 1);
+        startX = null;
+      });
+    })();
+
     // Interactive benchmark tabs
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
