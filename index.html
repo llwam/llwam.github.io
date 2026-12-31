@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L²WAM: Looped Latent World Action Models with Warm-Start Replanning</title>
+  <meta name="description" content="L²WAM: A compact 0.2B Looped Latent World Action Model with Warm-Start Replanning for Manipulation (97.7% LIBERO in 14.3 ms, 0.46 GB VRAM)." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="topbar"></div>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a class="brand" href="#">L<sup>2</sup>WAM</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#videos">Rollouts</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#analysis">Analysis</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Banner -->
+  <header class="hero">
+    <div class="container">
+      <div class="badge-pill">Department of AI Machinery · KIMM · Preprint</div>
+      <h1>
+        <span class="mark">L<sup>2</sup>WAM</span>: Looped Latent World Action Models<br />
+        with Warm-Start Replanning for Manipulation
+      </h1>
+
+      <div class="authors">
+        <span><a href="mailto:rightcore@kimm.re.kr">Jeong-Jung Kim</a><sup>†</sup></span>
+        <span>Dooyeol Koh</span>
+        <span>Changki Sung</span>
+        <span>Chang-Hyun Kim</span>
+      </div>
+      <p class="affiliation">
+        Department of AI Machinery, Korea Institute of Machinery and Materials (KIMM), Daejeon, Republic of Korea
+        &nbsp;·&nbsp; <sup>†</sup>Corresponding Author: <a href="mailto:rightcore@kimm.re.kr">rightcore@kimm.re.kr</a>
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="assets/L2WAM_preprint.pdf" target="_blank" rel="noopener">
+          <span>&#128196;</span> Paper (PDF)
+        </a>
+        <a class="btn" href="#videos">
+          <span>&#9654;</span> Video Rollouts
+        </a>
+        <a class="btn" href="#results">
+          <span>&#128202;</span> Benchmarks
+        </a>
+        <a class="btn" href="#bibtex">
+          <span>&#128279;</span> BibTeX
+        </a>
+      </div>
+
+      <!-- Key Highlight KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-val">97.7%</div>
+          <div class="kpi-label">LIBERO 4-Suite Avg</div>
+          <div class="kpi-sub">98.0% Long · 2,000 rollouts</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-val">14.3 ms</div>
+          <div class="kpi-label">69.9 Hz Control Rate</div>
+          <div class="kpi-sub">Zero-distillation · Single GPU</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">0.46 GB</div>
+          <div class="kpi-label">Peak GPU Memory</div>
+          <div class="kpi-sub">0.2B total · 53–54M policy</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-val">87.0%</div>
+          <div class="kpi-label">20 Hz Push Recovery</div>
+          <div class="kpi-sub">+11.0 pp vs. scratch (p=0.019)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">76.7%</div>
+          <div class="kpi-label">RoboTwin 2.0 Bimanual</div>
+          <div class="kpi-sub">From scratch · 27.0 ms (37 Hz)</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Abstract -->
+  <section id="abstract">
+    <div class="container">
+      <h2 class="sec-title">Abstract</h2>
+      <div class="abstract-box">
+        <p>
+          Action-chunking visuomotor policies achieve high manipulation accuracy by predicting multi-step trajectories;
+          however, executing full chunks open-loop delays visual feedback when contacts slip, objects shift, or external disturbances occur.
+          Frequent closed-loop replanning restores responsiveness, yet existing vision-language-action (VLA) and world action models (WAMs)
+          rely on heavy multi-billion-parameter or video-diffusion backbones, omit future prediction at test time, or denoise every replanned chunk
+          from scratch. We present <strong>L<sup>2</sup>WAM</strong> (<em>Looped Latent World Action Models</em>), a compact <strong>0.2B</strong>
+          architecture (53–54M policy parameters; 0.46 GB peak GPU memory) for real-time closed-loop control. At each replanning step,
+          L<sup>2</sup>WAM predicts future visual features in a frozen latent space in one pass, iterates a weight-shared action Transformer over
+          cached multimodal KV projections with flexible inference depth and no post-hoc distillation, and carries over state-aligned prefix actions
+          to warm-start flow integration—halving ODE steps. Across single-arm LIBERO (<strong>97.7%</strong> avg, <strong>98.0%</strong> Long in
+          <strong>14.3 ms</strong>), 20 Hz mid-grasp perturbations (<strong>87.0%</strong> recovery, 100 ms reaction delay),
+          and from-scratch bimanual RoboTwin 2.0 (<strong>76.7%</strong> at <strong>27.0 ms</strong>), L<sup>2</sup>WAM outperforms much larger
+          VLA, depth-matched unrolled, and looped video-WAM baselines while running at real-time speed on a single desktop GPU.
+        </p>
+      </div>
+
+      <div class="fig-frame" style="margin-top: 1.5rem;">
+        <img src="assets/figures/fig1_glance.png" alt="L2WAM cross-benchmark summary" />
+        <p class="fig-cap">
+          <strong>L<sup>2</sup>WAM at a glance.</strong> Across LIBERO 4-Suite (surpassing 3B &pi;<sub>0.5</sub>, 7B OpenVLA-OFT, and concurrent 0.58B LoopedWAM),
+          20 Hz mid-grasp perturbations, and from-scratch bimanual RoboTwin 2.0 manipulation (50 demos/task).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Video Rollout Showcase -->
+  <section id="videos" class="tinted">
+    <div class="container">
+      <h2 class="sec-title">Closed-Loop Rollout Videos</h2>
+      <p class="sec-lead">
+        Real simulated closed-loop rollouts from our unified 0.2B L<sup>2</sup>WAM checkpoints on LIBERO mid-grasp perturbations and RoboTwin 2.0 bimanual manipulation.
+      </p>
+
+      <!-- Featured Side-by-Side Perturbation Video -->
+      <div class="featured-video-card">
+        <div class="video-header">
+          <span class="video-title">LIBERO 20 Hz Mid-Grasp Object Perturbation (4.0 cm Push at t = 26)</span>
+          <span class="tag amber">Paired Side-by-Side · +11.0 pp Recovery (p = 0.019)</span>
+        </div>
+        <video autoplay loop muted playsinline controls preload="metadata">
+          <source src="assets/videos/libero_perturbation_compare.mp4" type="video/mp4" />
+        </video>
+        <p class="video-caption">
+          <strong>Left (L<sup>2</sup>WAM Warm-Start, L=3, k=4, t<sub>w</sub>=0.75):</strong> Replans within the 50 ms cycle under the updated observation, tracks the 4 cm displaced bowl, and completes placement cleanly (202 steps).
+          <strong>Right (From-Scratch Baseline, t<sub>w</sub>=0.0):</strong> Exceeds the 50 ms cycle budget, triggering early single-step projection and missing the displaced bowl.
+        </p>
+      </div>
+
+      <!-- 3-Column Rollout Grid -->
+      <div class="video-grid">
+        <div class="video-card">
+          <div class="video-header">
+            <h3>RoboTwin 2.0 · stack_blocks_two</h3>
+            <span class="tag">From Scratch · 0.2B</span>
+          </div>
+          <video autoplay loop muted playsinline controls preload="metadata">
+            <source src="assets/videos/robotwin_stack_blocks.mp4" type="video/mp4" />
+          </video>
+          <p class="video-caption">
+            Coordinated bimanual stacking (left arm centers red block; right arm stacks green block) at 37 Hz (27.0 ms p50).
+          </p>
+        </div>
+
+        <div class="video-card">
+          <div class="video-header">
+            <h3>RoboTwin 2.0 · beat_block_hammer</h3>
+            <span class="tag">90% SR · L=2</span>
+          </div>
+          <video autoplay loop muted playsinline controls preload="metadata">
+            <source src="assets/videos/robotwin_hammer.mp4" type="video/mp4" />
+          </video>
+          <p class="video-caption">
+            Tool grasping and precision striking trained completely from scratch on 50 demos/task; looping L=1&rarr;2 lifts success from 60% to 90%.
+          </p>
+        </div>
+
+        <div class="video-card">
+          <div class="video-header">
+            <h3>LIBERO Live Closed-Loop Rollout</h3>
+            <span class="tag">97.7% Avg · 14.3 ms</span>
+          </div>
+          <video autoplay loop muted playsinline controls preload="metadata">
+            <source src="assets/videos/libero_live_demo.mp4" type="video/mp4" />
+          </video>
+          <p class="video-caption">
+            Real-time visualization of L<sup>2</sup>WAM-Pair executing LIBERO manipulation with live latent future prediction and warm-start flow replanning.
+          </p>
+        </div>
+      </div>
+
+      <div class="fig-frame" style="margin-top: 1.5rem;">
+        <img src="assets/figures/fig5_rollouts.png" alt="Qualitative rollout keyframe filmstrips" />
+        <p class="fig-cap">
+          <strong>Keyframe filmstrips</strong> highlighting (a–b) paired LIBERO 4 cm perturbation recovery vs. from-scratch failure, and (c–d) bimanual RoboTwin 2.0 manipulation.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Method Overview -->
+  <section id="method">
+    <div class="container">
+      <h2 class="sec-title">Method: Three Synergistic Mechanisms</h2>
+      <p class="sec-lead">
+        L<sup>2</sup>WAM replaces multi-billion VLM or video-diffusion backbones with a compact 0.2B architecture that preserves explicit test-time visual foresight while scaling depth via weight sharing and reusing unexecuted plans.
+      </p>
+
+      <div class="pillar-grid">
+        <div class="pillar-card">
+          <span class="pillar-num">01</span>
+          <h3>Explicit Single-Pass Latent Foresight</h3>
+          <p>
+            Over frozen DINOv3 spatial tokens and cached CLIP text embeddings, a lightweight world model W<sub>&omega;</sub> predicts horizon visual features &ucirc;<sub>t+T</sub> in 2.6 ms, insulated by stop-gradient and fused into per-patch motion tokens (&ucirc;<sub>t+T</sub> &minus; u<sub>t</sub>).
+          </p>
+        </div>
+        <div class="pillar-card">
+          <span class="pillar-num">02</span>
+          <h3>Zero-Distillation Weight-Shared Looping</h3>
+          <p>
+            A compact stack of M=2 shared Alternate-DiT blocks iterates L times over cached multimodal KV projections with skip-connected damped/gate-free recurrence—enabling flexible inference depth from one Stage-2 checkpoint without post-hoc distillation.
+          </p>
+        </div>
+        <div class="pillar-card">
+          <span class="pillar-num">03</span>
+          <h3>State-Aligned Warm-Start Replanning</h3>
+          <p>
+            Unexecuted prefix actions from the previous chunk are carried over, aligned to the updated robot state (for relative &Delta;q joints), and warm-started at t<sub>w</sub> &gt; 0 alongside fresh noise suffix slots—cutting ODE steps 2&times; while improving closed-loop accuracy.
+          </p>
+        </div>
+      </div>
+
+      <div class="fig-frame">
+        <img src="assets/figures/fig2_schedule_latency.png" alt="Warm-start schedule and closed-loop latency breakdown" />
+        <p class="fig-cap">
+          <strong>Asynchronous warm-start ODE schedule &amp; frame-to-action latency breakdown.</strong> Warm-starting cuts inference latency by 36–50%, bringing LIBERO down to 14.3 ms (69.9 Hz) and RoboTwin 2.0 to 27.0 ms (37.0 Hz).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Benchmark Results -->
+  <section id="results" class="tinted">
+    <div class="container">
+      <h2 class="sec-title">Benchmark Results</h2>
+      <p class="sec-lead">
+        Pretrained / foundation baselines are explicitly separated from compact / from-scratch policies for transparent comparison.
+      </p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-libero">LIBERO 4-Suite (2,000 Rollouts)</button>
+        <button class="tab-btn" data-tab="tab-perturb">20 Hz Perturbations (100 Paired)</button>
+        <button class="tab-btn" data-tab="tab-robotwin">RoboTwin 2.0 Bimanual</button>
+        <button class="tab-btn" data-tab="tab-efficiency">Latency &amp; Peak VRAM</button>
+      </div>
+
+      <!-- LIBERO Table -->
+      <div id="tab-libero" class="tab-panel active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method / Config (L, k, t<sub>w</sub>)</th>
+                <th>Spatial</th>
+                <th>Object</th>
+                <th>Goal</th>
+                <th>Long</th>
+                <th>Avg (%)</th>
+                <th>p50 (ms)</th>
+                <th>p95 (ms)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group-row"><td colspan="8">Reference Baselines (2D Policy, Foundation VLAs, &amp; Video/Latent WAMs)</td></tr>
+              <tr><td>Diffusion Policy</td><td>78.3</td><td>92.5</td><td>68.3</td><td>50.5</td><td>72.4</td><td>--</td><td>--</td></tr>
+              <tr><td>LoopedWAM (0.58B* policy, H100)</td><td>96.9</td><td>99.5</td><td>97.9</td><td>90.1</td><td>96.1</td><td>91.8*</td><td>--</td></tr>
+              <tr><td>LoopedWAM-E (K<sub>a</sub>=2, N=2, H100)</td><td>97.8</td><td>99.1</td><td>97.8</td><td>89.2</td><td>96.0</td><td>27.6*</td><td>--</td></tr>
+              <tr><td>&pi;<sub>0.5</sub> (3B)</td><td>98.8</td><td>98.2</td><td>98.0</td><td>92.4</td><td>96.9</td><td>--</td><td>--</td></tr>
+              <tr><td>OpenVLA-OFT (7B)</td><td>97.6</td><td>98.4</td><td>97.9</td><td>94.5</td><td>97.1</td><td>--</td><td>--</td></tr>
+              <tr><td>LaWAM (2.3B)</td><td>99.4</td><td>99.6</td><td>98.4</td><td>97.0</td><td>98.6</td><td>187.0</td><td>--</td></tr>
+              <tr class="group-row"><td colspan="8">L²WAM (0.2B Total / 53–54M Policy, Zero-Distillation Unified Checkpoint, k=8)</td></tr>
+              <tr><td>L²WAM (L=1, k=8, t<sub>w</sub>=0.0)</td><td>93.8</td><td>99.6</td><td>96.8</td><td>92.2</td><td>95.6</td><td>32.3</td><td>38.4</td></tr>
+              <tr><td>L²WAM (L=2, k=8, t<sub>w</sub>=0.5, &sigma;<sub>0</sub>=0.2)</td><td>94.0</td><td>99.2</td><td>97.8</td><td>96.4</td><td>96.9</td><td>29.4</td><td>37.2</td></tr>
+              <tr><td>L²WAM-Pair (L=1, k=8, t<sub>w</sub>=0.5, N<sub>w</sub>=4)</td><td>94.8</td><td><strong>99.8</strong></td><td>97.6</td><td>96.2</td><td>97.1</td><td>19.7</td><td>20.6</td></tr>
+              <tr class="ours-row"><td>L²WAM-Pair (L=1, k=8, t<sub>w</sub>=0.5, N<sub>w</sub>=2)</td><td>95.2</td><td>99.6</td><td>97.8</td><td>98.0</td><td>97.7</td><td>14.3</td><td>15.0</td></tr>
+              <tr class="ours-row"><td>L²WAM-Pair (L=3, k=8, t<sub>w</sub>=0.5, N<sub>w</sub>=2)</td><td>96.2</td><td>99.4</td><td>97.6</td><td>97.0</td><td>97.6</td><td>24.4</td><td>25.4</td></tr>
+              <tr class="group-row"><td colspan="8">L²WAM (0.2B, Short-Interval Closed-Loop Replanning k=4)</td></tr>
+              <tr><td>L²WAM (L=1, k=4, t<sub>w</sub>=0.0)</td><td>83.2</td><td>94.4</td><td>90.6</td><td>84.8</td><td>88.3</td><td>33.1</td><td>38.3</td></tr>
+              <tr><td>L²WAM (L=2, k=4, t<sub>w</sub>=0.0)</td><td>84.2</td><td>97.2</td><td>92.0</td><td>86.8</td><td>90.1</td><td>55.4</td><td>66.0</td></tr>
+              <tr class="ours-row"><td>L²WAM (L=2, k=4, t<sub>w</sub>=0.75, &sigma;<sub>0</sub>=0.2)</td><td>94.6</td><td>98.6</td><td>98.2</td><td>92.6</td><td>96.0</td><td>22.3</td><td>26.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Perturbation Table -->
+      <div id="tab-perturb" class="tab-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Config (L, k, t<sub>w</sub>)</th>
+                <th>Unperturbed (%)</th>
+                <th>Perturbed (%)</th>
+                <th>&Delta; vs. t<sub>w</sub>=0 (pp)</th>
+                <th>React Delay (ms)</th>
+                <th>Plan p50 (ms)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>L=1, k=8, t<sub>w</sub>=0.0</td><td>94.0</td><td>88.0</td><td>--</td><td>300.0</td><td>32.3</td></tr>
+              <tr><td>L=3, k=8, t<sub>w</sub>=0.0</td><td>98.0</td><td>80.0</td><td>--</td><td>300.0</td><td>53.8</td></tr>
+              <tr><td>L=3, k=8, t<sub>w</sub>=0.5</td><td>97.0</td><td>84.0</td><td>+4.0</td><td>300.0</td><td>41.8</td></tr>
+              <tr><td>L=1, k=4, t<sub>w</sub>=0.0</td><td>85.0</td><td>85.0</td><td>--</td><td>100.0</td><td>33.1</td></tr>
+              <tr><td>L=2, k=4, t<sub>w</sub>=0.0</td><td>90.0</td><td>78.0</td><td>--</td><td>100.0</td><td>55.4</td></tr>
+              <tr><td>L=3, k=4, t<sub>w</sub>=0.0</td><td>88.0</td><td>76.0</td><td>--</td><td>100.0</td><td>55.8</td></tr>
+              <tr class="ours-row"><td>L=3, k=4, t<sub>w</sub>=0.5</td><td>92.0</td><td>86.0</td><td>+10.0 (p=0.041)</td><td>100.0</td><td>46.1</td></tr>
+              <tr class="ours-row"><td>L=3, k=4, t<sub>w</sub>=0.75 (&sigma;<sub>0</sub>=0.2)</td><td>97.0</td><td>87.0</td><td>+11.0 (p=0.019)</td><td>150.0</td><td>26.9</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RoboTwin Table -->
+      <div id="tab-robotwin" class="tab-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method / Config (L, k, t<sub>w</sub>)</th>
+                <th>Params</th>
+                <th>Solved</th>
+                <th>Avg (%)</th>
+                <th>p50 (ms)</th>
+                <th>p95 (ms)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group-row"><td colspan="6">Pretrained Multi-Task Baselines (50-Task Clean Reference)</td></tr>
+              <tr><td>RDT<sup>&dagger;</sup> / &pi;<sub>0</sub><sup>&dagger;</sup> (50 demos/task)</td><td>1.2B / 3B</td><td>--</td><td>34.5 / 46.4</td><td>--</td><td>--</td></tr>
+              <tr><td>&pi;<sub>0.5</sub><sup>&ddagger;</sup> / LoopedWAM<sup>&ddagger;</sup> (550 demos/task + pretrain)</td><td>3B / 0.58B*</td><td>--</td><td>82.7 / 92.1</td><td>--</td><td>--</td></tr>
+              <tr class="group-row"><td colspan="6">From-Scratch Single-Task Baselines (50-Task Clean Ref<sup>&dagger;</sup>, 50 demos/task)</td></tr>
+              <tr><td>DP<sup>&dagger;</sup> / ACT<sup>&dagger;</sup> (2D RGB)</td><td>~0.1B</td><td>--</td><td>28.0 / 29.7</td><td>--</td><td>--</td></tr>
+              <tr><td>DP3<sup>&dagger;</sup> (3D Point Cloud)</td><td>~0.01B</td><td>--</td><td>55.2</td><td>--</td><td>--</td></tr>
+              <tr class="group-row"><td colspan="6">L²WAM (From Scratch, 50 demos/task, Unified 12-Task Policy, 3-Cam 2D RGB+Lang)</td></tr>
+              <tr><td>L²WAM (L=3, k=16, t<sub>w</sub>=0.0, Open-Loop)</td><td>0.2B</td><td>75/120</td><td>62.5</td><td>54.1</td><td>69.2</td></tr>
+              <tr><td>L²WAM (L=3, k=8, t<sub>w</sub>=0.0, Fresh Replan)</td><td>0.2B</td><td>90/120</td><td>75.0</td><td>53.9</td><td>67.2</td></tr>
+              <tr><td>L²WAM (L=1, k=8, t<sub>w</sub>=0.5)</td><td>0.2B</td><td>84/120</td><td>70.0</td><td>19.9</td><td>32.2</td></tr>
+              <tr class="ours-row"><td>L²WAM (L=2, k=8, t<sub>w</sub>=0.5)</td><td>0.2B</td><td>92/120</td><td>76.7</td><td>27.0</td><td>41.1</td></tr>
+              <tr><td>L²WAM (L=3, k=8, t<sub>w</sub>=0.5)</td><td>0.2B</td><td>85/120</td><td>70.8</td><td>34.0</td><td>51.1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Efficiency Table -->
+      <div id="tab-efficiency" class="tab-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model / Mode</th>
+                <th>Total / Policy (Blk)</th>
+                <th>Peak VRAM (GB)</th>
+                <th>Vis (ms)</th>
+                <th>WM (ms)</th>
+                <th>Loop-TF (ms)</th>
+                <th>p50 (ms)</th>
+                <th>Max Hz</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>LaWAM (LIBERO)</td><td>2.3B / 2.3B</td><td>--</td><td>--</td><td>--</td><td>--</td><td>187.0</td><td>5.3</td></tr>
+              <tr><td>LoopedWAM (LIBERO, H100)</td><td>-- / 584.5M*</td><td>2.05*</td><td>--</td><td>--</td><td>--</td><td>91.8*</td><td>10.9*</td></tr>
+              <tr><td>LoopedWAM-E (2, 2, H100)</td><td>-- / 584.5M*</td><td>2.68*</td><td>--</td><td>--</td><td>--</td><td>27.6*</td><td>36.2*</td></tr>
+              <tr><td>Unrolled-WAM 3-Blk (RoboTwin)</td><td>0.21B / 63.1M (39.4M)</td><td>0.52</td><td>4.5</td><td>2.8</td><td>6.2</td><td>15.0</td><td>66.7</td></tr>
+              <tr class="ours-row"><td>L²WAM-Pair (LIBERO, L=1, N<sub>w</sub>=2)</td><td>0.2B / 53.9M (26.3M)</td><td>0.46</td><td>4.0</td><td>2.6</td><td>7.4</td><td>14.3</td><td>69.9</td></tr>
+              <tr><td>L²WAM-Pair (LIBERO, L=3, N<sub>w</sub>=2)</td><td>0.2B / 53.9M (26.3M)</td><td>0.46</td><td>4.1</td><td>2.7</td><td>17.3</td><td>24.4</td><td>41.0</td></tr>
+              <tr class="ours-row"><td>L²WAM (RoboTwin, L=2, k=8, 0.5)</td><td>0.2B / 54.2M (26.3M)</td><td>0.47</td><td>4.9</td><td>2.9</td><td>17.7</td><td>27.0</td><td>37.0</td></tr>
+              <tr><td>L²WAM 1-Blk (RoboTwin, L=4, k=4)</td><td>0.19B / 36.8M (13.1M)</td><td>0.37</td><td>4.5</td><td>2.8</td><td>9.6</td><td>16.9</td><td>59.2</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scaling & Ablation Analysis -->
+  <section id="analysis">
+    <div class="container">
+      <h2 class="sec-title">Scaling, Depth-Matched Efficiency &amp; Ablations</h2>
+      <p class="sec-lead">
+        Fixed-parameter weight-shared looping scales monotonically, recovers 97.5% of a 3&times;-larger depth-matched unrolled baseline, and each system component contributes measurably to closed-loop accuracy.
+      </p>
+
+      <div class="fig-frame">
+        <img src="assets/figures/fig3_scaling_pareto.png" alt="Fixed-parameter loop scaling and Pareto frontier" />
+        <p class="fig-cap">
+          <strong>Fixed-parameter loop scaling &amp; LIBERO accuracy–latency frontier.</strong> Single-block L<sup>2</sup>WAM scales monotonically from 24.2% to 33.3% (+9.2 pp) and reaches 97.5% of a 3&times;-larger depth-matched unrolled model. On LIBERO, zero-distillation L<sup>2</sup>WAM-Pair reaches 97.7% at 14.3 ms in 0.46 GB peak VRAM.
+        </p>
+      </div>
+
+      <div class="fig-frame">
+        <img src="assets/figures/fig4_pertask_ablation.png" alt="Per-task RoboTwin gains and LIBERO ablations" />
+        <p class="fig-cap">
+          <strong>Per-task RoboTwin 2.0 comparison &amp; LIBERO component ablations.</strong> Closed-loop warm-start looping yields broad per-task gains across RoboTwin 2.0 and confirms the necessity of warm-starting, looping, latent world modeling, and gradient insulation.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BibTeX -->
+  <section id="bibtex" class="tinted">
+    <div class="container">
+      <h2 class="sec-title">Citation</h2>
+      <div class="bibtex-wrap">
+        <button class="copy-btn" id="copy-bib">Copy BibTeX</button>
+<pre id="bib-code">@article{kim2026l2wam,
+  title   = {L\textsuperscript{2}WAM: Looped Latent World Action Models with Warm-Start Replanning for Manipulation},
+  author  = {Kim, Jeong-Jung and Koh, Dooyeol and Sung, Changki and Kim, Chang-Hyun},
+  journal = {arXiv preprint},
+  year    = {2026},
+  url     = {https://llwam.github.io}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>
+        <strong>L<sup>2</sup>WAM</strong> · Department of AI Machinery, Korea Institute of Machinery and Materials (KIMM)<br />
+        Project Page: <a href="https://llwam.github.io">llwam.github.io</a> &nbsp;|&nbsp;
+        Contact: <a href="mailto:rightcore@kimm.re.kr">rightcore@kimm.re.kr</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    // Interactive benchmark tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Copy BibTeX button
+    document.getElementById("copy-bib").addEventListener("click", async () => {
+      const code = document.getElementById("bib-code").innerText;
+      try {
+        await navigator.clipboard.writeText(code);
+        const btn = document.getElementById("copy-bib");
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy BibTeX"), 1800);
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
